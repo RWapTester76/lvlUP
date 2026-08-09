@@ -33,12 +33,13 @@ class GoalsPage extends BasePage {
             `}
         `);
 
-        // Кнопка "Новая цель"
-        this.find('#addGoalBtn')?.addEventListener('click', () => {
-            this.ui.openGoalModal();
-        });
+        const addBtn = this.find('#addGoalBtn');
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                this.ui.openGoalModal();
+            });
+        }
 
-        // Обработчики для карточек целей
         this.findAll('.goal-card').forEach(el => {
             el.addEventListener('click', (e) => {
                 if (e.target.closest('button')) return;
@@ -53,7 +54,6 @@ class GoalsPage extends BasePage {
             });
         });
 
-        // Кнопки "Редактировать"
         this.findAll('.edit-goal-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -61,7 +61,6 @@ class GoalsPage extends BasePage {
             });
         });
 
-        // Кнопки "Удалить"
         this.findAll('.delete-goal-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
