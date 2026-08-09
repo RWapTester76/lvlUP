@@ -49,12 +49,13 @@ class NotesPage extends BasePage {
             `}
         `);
 
-        // Кнопка "Новая заметка"
-        this.find('#addNoteBtn')?.addEventListener('click', () => {
-            this.ui.openNoteModal();
-        });
+        const addBtn = this.find('#addNoteBtn');
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                this.ui.openNoteModal();
+            });
+        }
 
-        // Кнопки "Редактировать"
         this.findAll('.edit-note-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -62,7 +63,6 @@ class NotesPage extends BasePage {
             });
         });
 
-        // Кнопки "Удалить"
         this.findAll('.delete-note-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -70,7 +70,6 @@ class NotesPage extends BasePage {
             });
         });
 
-        // Клик по заметке для просмотра
         this.findAll('.note-item').forEach(el => {
             el.addEventListener('click', (e) => {
                 if (e.target.closest('button')) return;
