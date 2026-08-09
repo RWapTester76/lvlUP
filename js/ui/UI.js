@@ -22,7 +22,6 @@ class UIManager {
             settings: document.getElementById('settingsModal')
         };
 
-        // Закрытие по клику на оверлей
         Object.values(this.modals).forEach(modal => {
             if (modal) {
                 modal.addEventListener('click', (e) => {
@@ -150,7 +149,7 @@ class UIManager {
         if (initialsEl) initialsEl.textContent = profile.name.charAt(0).toUpperCase();
     }
 
-    // ===== ОТКРЫТИЕ МОДАЛКИ ЗАДАЧИ =====
+    // ===== ЗАДАЧИ =====
     openTaskModal(taskId = null, preSelectedJournal = null) {
         const modal = this.modals.task;
         const form = document.getElementById('taskForm');
@@ -260,7 +259,11 @@ class UIManager {
         };
     }
 
-    // ===== ОТКРЫТИЕ ДЕТАЛЕЙ ЗАДАЧИ =====
+    closeTaskModal() {
+        this.closeModal('task');
+        document.getElementById('taskForm').reset();
+    }
+
     openTaskDetail(taskId) {
         const task = data.tasks.find(t => t.id === taskId);
         if (!task) {
@@ -304,6 +307,236 @@ class UIManager {
             this.closeTaskDetail();
             eventBus.publish('taskChanged');
         }
+    }
+
+    // ===== ЦЕЛИ =====
+    openGoalModal(goalId = null) {
+        const modal = this.modals.goal;
+        const form = document.getElementById('goalForm');
+        const isEdit = !!goalId;
+        const goal = isEdit ? data.goals.find(g => g.id === goalId) : null;
+
+        if (isEdit && goal) {
+            document.getElementById('goalModalTitle').textContent = '✏️ Редактировать цель';
+            document.getElementById('goalSubmitBtn').textContent = 'Сохранить';
+            document.getElementById('goalTitle').value = goal.title;
+            document.getElementById('goalDesc').value = goal.description || '';
+            document.getElementById('goalDeadline').value = goal.deadline || '';
+            document.getElementById('goalCheckpoints').value = goal.checkpoints ? goal.checkpoints.join(', ') : '';
+        } else {
+            document.getElementById('goalModalTitle').textContent = '🎯 Новая цель';
+            document.getElementById('goalSubmitBtn').textContent = 'Создать';
+            form.reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('goalDeadline').value = today;
+            document.getElementById('goalCheckpoints').value = '';
+        }
+
+        modal.classList.add('open');
+
+        form.onsubmit = (e) => {
+            e.preventDefault();
+            const title = document.getElementById('goalTitle').value.trim();
+            const description = document.getElementById('goalDesc').value.trim();
+            const deadline = document.getElementById('goalDeadline').value;
+            const checkpointsRaw = document.getElementById('goalCheckpoints').value;
+            const checkpoints = checkpointsRaw.split(',').map(s => s.trim()).filter(s => s);
+
+            if (!title || !deadline) {
+                this.toast('⚠️ Заполните название и дедлайн', 'error');
+                return;
+            }
+
+            if (isEdit && goal) {
+                data.updateGoal(goalId, { title, description, deadline, checkpoints });
+                this.toast('✅ Цель обновлена!', 'success');
+            } else {
+                data.addGoal({ title, description, deadline, checkpoints });
+                this.toast('✅ Цель создана!', 'success');
+            }
+
+            this.closeModal('goal');
+            eventBus.publish('goalChanged');
+        };
+    }
+
+    closeGoalModal() {
+        this.closeModal('goal');
+        document.getElementById('goalForm').reset();
+    }
+
+    deleteGoal(goalId) {
+        if (confirm('Удалить цель? Все связанные задачи останутся без привязки.')) {
+            data.tasks.forEach(task => {
+                if (task.goalId === goalId) {
+                    data.updateTask(task.id, { goalId: null });
+                }
+            });
+            data.deleteGoal(goalId);
+            this.toast('🗑 Цель удалена', 'info');
+            eventBus.publish('goalChanged');
+        }
+    }
+
+    // ===== ЗАМЕТКИ =====
+    openNoteModal(noteId = null) {
+        const modal = this.modals.note;
+        const form = document.getElementById('noteForm');
+        const isEdit = !!noteId;
+        const note = isEdit ? data.notes.find(n => n.id === noteId) : null;
+
+        const taskSelect = document.getElementById('noteTask');
+        taskSelect.innerHTML = '<option value="">— нет —</option>';
+        data.tasks.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.title + ' (' + t.journal + ')';
+            if (isEdit && note && note.taskId === t.id) opt.selected = true;
+            taskSelect.appendChild(opt);
+        });
+
+        if (isEdit && note) {
+            document.getElementById('noteModalTitle').textContent = '✏️ Редактировать заметку';
+            document.getElementById('noteSubmitBtn').textContent = 'Сохранить';
+            document.getElementById('noteText').value = note.text;
+            if (note.taskId) document.getElementById('noteTask').value = note.taskId;
+        } else {
+            document.getElementById('noteModalTitle').textContent = '📝 Новая заметка';
+            document.getElementById('noteSubmitBtn').textContent = 'Создать';
+            form.reset();
+        }
+
+        modal.classList.add('open');
+
+        form.onsubmit = (e) => {
+            e.preventDefault();
+            const text = document.getElementById('noteText').value.trim();
+            const taskId = document.getElementById('noteTask').value || null;
+
+            if (!text) {
+                this.toast('⚠️ Введите текст заметки', 'error');
+                return;
+            }
+
+            if (isEdit && note) {
+                data.updateNote(noteId, { text, taskId });
+                this.toast('✅ Заметка обновлена', 'success');
+            } else {
+                data.addNote({ text, taskId });
+                this.toast('✅ Заметка создана', 'success');
+            }
+
+            this.closeModal('note');
+            eventBus.publish('noteChanged');
+        };
+    }
+
+    closeNoteModal() {
+        this.closeModal('note');
+        document.getElementById('noteForm').reset();
+    }
+
+    openNoteView(noteId) {
+        const note = data.notes.find(n => n.id === noteId);
+        if (!note) {
+            this.toast('Заметка не найдена', 'error');
+            return;
+        }
+
+        document.getElementById('noteViewContent').textContent = note.text;
+        document.getElementById('noteViewTitle').textContent = 
+            '📄 Заметка от ' + this.formatDate(note.createdAt, 'datetime');
+        this.openModal('noteView');
+
+        document.getElementById('noteViewEditBtn').onclick = () => {
+            this.closeModal('noteView');
+            setTimeout(() => this.openNoteModal(noteId), 300);
+        };
+    }
+
+    closeNoteView() {
+        this.closeModal('noteView');
+    }
+
+    deleteNote(noteId) {
+        if (confirm('Удалить заметку?')) {
+            data.deleteNote(noteId);
+            this.toast('🗑 Заметка удалена', 'info');
+            eventBus.publish('noteChanged');
+        }
+    }
+
+    // ===== ФОТО =====
+    addPhoto() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const photoData = ev.target.result;
+                const descModal = this.modals.photoDesc;
+                const descInput = document.getElementById('photoDescInput');
+                descInput.value = '';
+                descModal.classList.add('open');
+
+                const saveHandler = () => {
+                    const note = descInput.value.trim();
+                    data.addPhoto({ data: photoData, note });
+                    this.toast('✅ Фото добавлено', 'success');
+                    descModal.classList.remove('open');
+                    eventBus.publish('photoChanged');
+                    document.getElementById('photoDescSave').removeEventListener('click', saveHandler);
+                    document.getElementById('photoDescCancel').removeEventListener('click', cancelHandler);
+                    document.getElementById('photoDescClose').removeEventListener('click', cancelHandler);
+                };
+
+                const cancelHandler = () => {
+                    descModal.classList.remove('open');
+                    document.getElementById('photoDescSave').removeEventListener('click', saveHandler);
+                    document.getElementById('photoDescCancel').removeEventListener('click', cancelHandler);
+                    document.getElementById('photoDescClose').removeEventListener('click', cancelHandler);
+                };
+
+                document.getElementById('photoDescSave').addEventListener('click', saveHandler);
+                document.getElementById('photoDescCancel').addEventListener('click', cancelHandler);
+                document.getElementById('photoDescClose').addEventListener('click', cancelHandler);
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    }
+
+    deletePhoto(photoId) {
+        if (confirm('Удалить фото?')) {
+            data.deletePhoto(photoId);
+            this.toast('🗑 Фото удалено', 'info');
+            eventBus.publish('photoChanged');
+        }
+    }
+
+    openPhotoView(photoId) {
+        const photo = data.photos.find(p => p.id === photoId);
+        if (!photo) {
+            this.toast('Фото не найдено', 'error');
+            return;
+        }
+
+        const content = document.getElementById('photoViewContent');
+        content.innerHTML = `
+            <img src="${photo.data}" alt="Фото">
+            <div style="margin-top:8px; font-size:14px; color:var(--text-secondary);">
+                ${photo.note ? photo.note : 'Без описания'} · ${this.formatDate(photo.date, 'short')}
+            </div>
+        `;
+        this.openModal('photoView');
+    }
+
+    closePhotoView() {
+        this.closeModal('photoView');
     }
 
     // ===== ЭКСПОРТ/ИМПОРТ =====
