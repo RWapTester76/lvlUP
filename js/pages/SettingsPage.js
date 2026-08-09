@@ -17,16 +17,6 @@ class SettingsPage extends BasePage {
         const isDark = theme.isDarkMode();
         const currentTheme = theme.getCurrentTheme();
 
-        const themes = ['default', 'jade', 'ruby', 'sapphire', 'amber', 'coral', 'amethyst'];
-        const themeColors = {
-            default: 'var(--card)',
-            jade: '#00b894',
-            ruby: '#e17055',
-            sapphire: '#0984e3',
-            amber: '#fdcb6e',
-            coral: '#e17055',
-            amethyst: '#a29bfe'
-        };
         const themeLabels = {
             default: 'По умолчанию',
             jade: 'Изумруд',
@@ -35,6 +25,16 @@ class SettingsPage extends BasePage {
             amber: 'Янтарь',
             coral: 'Коралл',
             amethyst: 'Аметист'
+        };
+
+        const themeColors = {
+            default: 'var(--card)',
+            jade: '#00b894',
+            ruby: '#e17055',
+            sapphire: '#0984e3',
+            amber: '#fdcb6e',
+            coral: '#e17055',
+            amethyst: '#a29bfe'
         };
 
         this.renderHTML(`
@@ -48,13 +48,13 @@ class SettingsPage extends BasePage {
                                 <input type="checkbox" id="settingsDarkMode" ${isDark ? 'checked' : ''}>
                                 <span class="slider"></span>
                             </label>
-                            <span class="body-2">${isDark ? 'Вкл' : 'Выкл'}</span>
+                            <span class="body-2" id="darkModeLabel">${isDark ? 'Вкл' : 'Выкл'}</span>
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="input-label">Цветовая тема</label>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            ${themes.map(t => {
+                            ${Object.keys(themeLabels).map(t => {
                                 const isActive = currentTheme === t;
                                 const textColor = t === 'amber' ? '#1a1a2e' : '#fff';
                                 return `<span class="chip ${isActive ? 'active' : ''}" 
@@ -89,48 +89,58 @@ class SettingsPage extends BasePage {
             </div>
         `);
 
-        // Темный режим
-        this.find('#settingsDarkMode')?.addEventListener('change', function() {
-            const isDark = theme.toggleDarkMode();
-            this.parentElement.querySelector('.body-2').textContent = isDark ? 'Вкл' : 'Выкл';
-        });
+        const darkMode = this.find('#settingsDarkMode');
+        if (darkMode) {
+            darkMode.addEventListener('change', function() {
+                const isDark = theme.toggleDarkMode();
+                const label = document.getElementById('darkModeLabel');
+                if (label) label.textContent = isDark ? 'Вкл' : 'Выкл';
+            });
+        }
 
-        // Темы
         this.findAll('[data-theme]').forEach(chip => {
-            chip.addEventListener('click', function() {
-                const themeName = this.dataset.theme;
+            chip.addEventListener('click', () => {
+                const themeName = chip.dataset.theme;
                 theme.setTheme(themeName);
                 this.ui.toast('🎨 Тема: ' + themeLabels[themeName], 'info', 1500);
             });
         });
 
-        // Экспорт
-        this.find('#exportDataBtn')?.addEventListener('click', () => {
-            this.ui.exportData();
-        });
+        const exportBtn = this.find('#exportDataBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                this.ui.exportData();
+            });
+        }
 
-        // Импорт
         const importInput = this.find('#importDataInput');
-        this.find('#importDataBtn')?.addEventListener('click', () => {
-            importInput.click();
-        });
-        importInput?.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                this.ui.importData(file);
-            }
-            this.value = '';
-        });
+        const importBtn = this.find('#importDataBtn');
+        if (importBtn && importInput) {
+            importBtn.addEventListener('click', () => {
+                importInput.click();
+            });
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    this.ui.importData(file);
+                }
+                importInput.value = '';
+            });
+        }
 
-        // Сброс данных
-        this.find('#resetDataBtn')?.addEventListener('click', () => {
-            this.ui.resetData();
-        });
+        const resetBtn = this.find('#resetDataBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                this.ui.resetData();
+            });
+        }
 
-        // Закрыть
-        this.find('#settingsCloseBtn')?.addEventListener('click', () => {
-            eventBus.publish('navigate', 'home');
-        });
+        const closeBtn = this.find('#settingsCloseBtn');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                eventBus.publish('navigate', 'home');
+            });
+        }
     }
 }
 
