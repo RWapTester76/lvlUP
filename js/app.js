@@ -4,7 +4,6 @@ import data from './core/Data.js';
 import ui from './ui/UI.js';
 import theme from './ui/Theme.js';
 
-// Импортируем страницы
 import HomePage from './pages/HomePage.js';
 import CalendarPage from './pages/CalendarPage.js';
 import JournalsPage from './pages/JournalsPage.js';
@@ -33,47 +32,31 @@ class App {
     }
 
     init() {
-        // Подписываемся на события
         this.subscribeToEvents();
-
-        // Инициализируем навигацию
         this.initNavigation();
-
-        // Инициализируем FAB кнопку
         this.initFab();
-
-        // Инициализируем аватар
         this.initAvatar();
-
-        // Инициализируем кнопку помощи
         this.initHelp();
-
-        // Инициализируем настройки
         this.initSettings();
 
-        // Запускаем авто-проверку пропущенных задач
         setInterval(() => {
             data.autoMissTasks();
         }, 60000);
 
-        // Переходим на главную страницу
         this.navigateTo('home');
     }
 
     subscribeToEvents() {
-        // Навигация
         eventBus.subscribe('navigate', (pageName) => {
             this.navigateTo(pageName);
         });
 
-        // Обновление данных
         eventBus.subscribe('dataChanged', () => {
             if (this.currentPage) {
                 this.currentPage.render();
             }
         });
 
-        // Изменение задач
         eventBus.subscribe('taskChanged', () => {
             if (this.currentPage) {
                 this.currentPage.render();
@@ -81,7 +64,6 @@ class App {
             this.updateBadges();
         });
 
-        // Изменение целей
         eventBus.subscribe('goalChanged', () => {
             if (this.currentPage) {
                 this.currentPage.render();
@@ -89,7 +71,6 @@ class App {
             this.updateBadges();
         });
 
-        // Навигация к журналу
         eventBus.subscribe('navigateToJournal', (journalName) => {
             if (this.currentPage instanceof JournalsPage) {
                 this.currentPage.navigateToJournal(journalName);
@@ -114,59 +95,86 @@ class App {
     }
 
     initFab() {
-        document.getElementById('fabAdd').addEventListener('click', () => {
-            ui.openTaskModal();
-        });
+        const fab = document.getElementById('fabAdd');
+        if (fab) {
+            fab.addEventListener('click', () => {
+                ui.openTaskModal();
+            });
+        }
     }
 
     initAvatar() {
         const avatarPreview = document.getElementById('avatarPreview');
         const avatarInput = document.getElementById('avatarInput');
 
-        avatarPreview.addEventListener('click', (e) => {
-            if (e.target.tagName !== 'INPUT') avatarInput.click();
-        });
+        if (avatarPreview) {
+            avatarPreview.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'INPUT') avatarInput.click();
+            });
+        }
 
-        avatarInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
+        if (avatarInput) {
+            avatarInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
 
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                data.profile.avatar = ev.target.result;
-                data.save();
-                ui.updateHeaderAvatar();
-                if (this.currentPage) {
-                    this.currentPage.render();
-                }
-                ui.toast('✅ Аватар обновлён', 'success');
-            };
-            reader.readAsDataURL(file);
-        });
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    data.profile.avatar = ev.target.result;
+                    data.save();
+                    ui.updateHeaderAvatar();
+                    if (this.currentPage) {
+                        this.currentPage.render();
+                    }
+                    ui.toast('✅ Аватар обновлён', 'success');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
     }
 
     initHelp() {
-        document.getElementById('helpBtn').addEventListener('click', () => {
-            ui.openModal('help');
-        });
+        const helpBtn = document.getElementById('helpBtn');
+        if (helpBtn) {
+            helpBtn.addEventListener('click', () => {
+                ui.openModal('help');
+            });
+        }
 
-        document.getElementById('helpModalClose').addEventListener('click', () => {
-            ui.closeModal('help');
-        });
+        const helpModalClose = document.getElementById('helpModalClose');
+        if (helpModalClose) {
+            helpModalClose.addEventListener('click', () => {
+                ui.closeModal('help');
+            });
+        }
 
-        document.getElementById('helpCloseBtn').addEventListener('click', () => {
-            ui.closeModal('help');
-        });
+        const helpCloseBtn = document.getElementById('helpCloseBtn');
+        if (helpCloseBtn) {
+            helpCloseBtn.addEventListener('click', () => {
+                ui.closeModal('help');
+            });
+        }
+
+        const helpModal = document.getElementById('helpModal');
+        if (helpModal) {
+            helpModal.addEventListener('click', (e) => {
+                if (e.target === helpModal) {
+                    ui.closeModal('help');
+                }
+            });
+        }
     }
 
     initSettings() {
-        // Темный режим
-        document.getElementById('settingsDarkMode').addEventListener('change', function() {
-            const isDark = theme.toggleDarkMode();
-            document.getElementById('darkModeLabel').textContent = isDark ? 'Вкл' : 'Выкл';
-        });
+        const darkMode = document.getElementById('settingsDarkMode');
+        if (darkMode) {
+            darkMode.addEventListener('change', function() {
+                const isDark = theme.toggleDarkMode();
+                const label = document.getElementById('darkModeLabel');
+                if (label) label.textContent = isDark ? 'Вкл' : 'Выкл';
+            });
+        }
 
-        // Темы
         document.querySelectorAll('#settingsModal [data-theme]').forEach(chip => {
             chip.addEventListener('click', function() {
                 const themeName = this.dataset.theme;
@@ -175,40 +183,51 @@ class App {
             });
         });
 
-        // Экспорт
-        document.getElementById('exportDataBtn').addEventListener('click', () => {
-            ui.exportData();
-        });
+        const exportBtn = document.getElementById('exportDataBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                ui.exportData();
+            });
+        }
 
-        // Импорт
         const importInput = document.getElementById('importDataInput');
-        document.getElementById('importDataBtn').addEventListener('click', () => {
-            importInput.click();
-        });
-        importInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                ui.importData(file);
-            }
-            this.value = '';
-        });
+        const importBtn = document.getElementById('importDataBtn');
+        if (importBtn && importInput) {
+            importBtn.addEventListener('click', () => {
+                importInput.click();
+            });
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    ui.importData(file);
+                }
+                importInput.value = '';
+            });
+        }
 
-        // Сброс данных
-        document.getElementById('resetDataBtn').addEventListener('click', () => {
-            ui.resetData();
-        });
+        const resetBtn = document.getElementById('resetDataBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                ui.resetData();
+            });
+        }
 
-        // Закрытие настроек
-        document.getElementById('settingsModalClose').addEventListener('click', () => {
-            ui.closeModal('settings');
-        });
-        document.getElementById('settingsCloseBtn').addEventListener('click', () => {
-            ui.closeModal('settings');
-        });
+        const settingsClose = document.getElementById('settingsModalClose');
+        if (settingsClose) {
+            settingsClose.addEventListener('click', () => {
+                ui.closeModal('settings');
+            });
+        }
+
+        const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+        if (settingsCloseBtn) {
+            settingsCloseBtn.addEventListener('click', () => {
+                ui.closeModal('settings');
+            });
+        }
     }
 
     navigateTo(pageName) {
-        // Уничтожаем текущую страницу
         if (this.currentPage) {
             this.currentPage.destroy();
             this.currentPage = null;
@@ -216,19 +235,16 @@ class App {
 
         this.currentPageName = pageName;
 
-        // Обновляем навигацию
         document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
             item.classList.toggle('active', item.dataset.page === pageName);
         });
 
-        // Создаем новую страницу
         const PageClass = this.pages[pageName];
         if (PageClass) {
             this.currentPage = new PageClass();
             this.currentPage.render();
         }
 
-        // Обновляем бейджи
         this.updateBadges();
     }
 
@@ -242,7 +258,6 @@ class App {
     }
 }
 
-// Запускаем приложение
 document.addEventListener('DOMContentLoaded', () => {
     window.app = new App();
 });
