@@ -2,6 +2,7 @@
 import BasePage from './BasePage.js';
 import data from '../core/Data.js';
 import eventBus from '../core/EventBus.js';
+import ui from '../ui/UI.js';
 
 class JournalsPage extends BasePage {
     constructor() {
@@ -67,12 +68,13 @@ class JournalsPage extends BasePage {
             </div>
         `);
 
-        // Кнопка "Все задачи"
-        this.find('#showAllTasksBtn')?.addEventListener('click', () => {
-            this.showAllTasksList();
-        });
+        const showAllBtn = this.find('#showAllTasksBtn');
+        if (showAllBtn) {
+            showAllBtn.addEventListener('click', () => {
+                this.showAllTasksList();
+            });
+        }
 
-        // Клик по карточке журнала
         this.findAll('.journal-card-mini').forEach(el => {
             el.addEventListener('click', () => {
                 this.navigateToJournal(el.dataset.journal);
@@ -115,17 +117,20 @@ class JournalsPage extends BasePage {
             `}
         `);
 
-        // Кнопка "Назад"
-        this.find('#backToJournalsBtn')?.addEventListener('click', () => {
-            this.goBack();
-        });
+        const backBtn = this.find('#backToJournalsBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                this.goBack();
+            });
+        }
 
-        // Кнопка "Добавить задачу"
-        this.find('#addTaskBtn')?.addEventListener('click', () => {
-            this.ui.openTaskModal(null, this.currentJournal);
-        });
+        const addBtn = this.find('#addTaskBtn');
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                ui.openTaskModal(null, this.currentJournal);
+            });
+        }
 
-        // Обработчики задач
         this._bindTaskEvents();
     }
 
@@ -148,9 +153,12 @@ class JournalsPage extends BasePage {
                     <p>Задач пока нет</p>
                 </div>
             `);
-            this.find('#backToJournalsBtn')?.addEventListener('click', () => {
-                this.goBack();
-            });
+            const backBtn = this.find('#backToJournalsBtn');
+            if (backBtn) {
+                backBtn.addEventListener('click', () => {
+                    this.goBack();
+                });
+            }
             return;
         }
 
@@ -213,12 +221,13 @@ class JournalsPage extends BasePage {
             </div>
         `);
 
-        // Кнопка "Назад"
-        this.find('#backToJournalsBtn')?.addEventListener('click', () => {
-            this.goBack();
-        });
+        const backBtn = this.find('#backToJournalsBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                this.goBack();
+            });
+        }
 
-        // Фильтры
         this.findAll('#journalFilters .chip').forEach(chip => {
             chip.addEventListener('click', function() {
                 this.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -287,7 +296,6 @@ class JournalsPage extends BasePage {
     }
 
     _bindTaskEvents() {
-        // Кнопки "Выполнить"
         this.findAll('.complete-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -295,20 +303,19 @@ class JournalsPage extends BasePage {
                 const dateStr = btn.dataset.date;
                 const earned = data.completeTaskInstance(taskId, dateStr);
                 if (earned) {
-                    this.ui.toast(`✅ Задача выполнена! +${earned.toFixed(2)} XP`, 'success');
+                    ui.toast(`✅ Задача выполнена! +${earned.toFixed(2)} XP`, 'success');
                     this.render();
                 } else {
-                    this.ui.toast('⚠️ Не удалось выполнить задачу', 'error');
+                    ui.toast('⚠️ Не удалось выполнить задачу', 'error');
                 }
             });
         });
 
-        // Клик по задаче для открытия деталей
         this.findAll('.task-item, .all-task-item').forEach(el => {
             el.addEventListener('click', (e) => {
                 if (e.target.closest('.complete-btn')) return;
                 const taskId = el.dataset.taskId;
-                if (taskId) this.ui.openTaskDetail(taskId);
+                if (taskId) ui.openTaskDetail(taskId);
             });
         });
     }
