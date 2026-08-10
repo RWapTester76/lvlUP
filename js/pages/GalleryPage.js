@@ -2,6 +2,7 @@
 import BasePage from './BasePage.js';
 import data from '../core/Data.js';
 import eventBus from '../core/EventBus.js';
+import ui from '../ui/UI.js';
 
 class GalleryPage extends BasePage {
     constructor() {
@@ -43,25 +44,25 @@ class GalleryPage extends BasePage {
             `}
         `);
 
-        // Кнопка "Добавить фото"
-        this.find('#addPhotoBtn')?.addEventListener('click', () => {
-            this.ui.addPhoto();
-        });
+        const addBtn = this.find('#addPhotoBtn');
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                ui.addPhoto();
+            });
+        }
 
-        // Кнопки "Удалить"
         this.findAll('.photo-delete').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.ui.deletePhoto(btn.dataset.photoId);
+                ui.deletePhoto(btn.dataset.photoId);
             });
         });
 
-        // Клик по фото для просмотра
         this.findAll('.photo-item').forEach(el => {
             el.addEventListener('click', (e) => {
                 if (e.target.closest('.photo-delete')) return;
                 const photoId = el.dataset.photoId;
-                if (photoId) this.ui.openPhotoView(photoId);
+                if (photoId) ui.openPhotoView(photoId);
             });
         });
     }
