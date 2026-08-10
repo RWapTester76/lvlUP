@@ -1,70 +1,84 @@
-// js/pages/GalleryPage.js
+// js/pages/NotesPage.js
 import BasePage from './BasePage.js';
 import data from '../core/Data.js';
 import eventBus from '../core/EventBus.js';
+import ui from '../ui/UI.js';
 
-class GalleryPage extends BasePage {
+class NotesPage extends BasePage {
     constructor() {
         super();
         this.subscribe('dataChanged', () => this.render());
-        this.subscribe('photoChanged', () => this.render());
+        this.subscribe('noteChanged', () => this.render());
     }
 
     render() {
         this.clear();
-        this.setPageTitle('Галерея');
+        this.setPageTitle('Заметки');
 
-        const photos = data.photos;
+        const notes = data.notes;
 
         this.renderHTML(`
             <div class="section-header">
-                <h2>Галерея</h2>
-                <button class="btn" id="addPhotoBtn">+ Добавить фото</button>
+                <h2>Заметки</h2>
+                <button class="btn" id="addNoteBtn">+ Новая заметка</button>
             </div>
-            ${photos.length === 0 ? `
+            ${notes.length === 0 ? `
                 <div class="tasks-empty">
-                    <div class="empty-icon">🖼</div>
-                    <p>Фото пока нет</p>
-                    <p style="color:var(--text-secondary)">Добавьте первое фото</p>
+                    <div class="empty-icon">📝</div>
+                    <p>Заметок пока нет</p>
+                    <p style="color:var(--text-secondary)">Создайте первую заметку</p>
                 </div>
             ` : `
-                <div class="photo-grid">
-                    ${photos.slice().reverse().map(photo => `
-                        <div class="photo-item" data-photo-id="${photo.id}">
-                            <img src="${photo.data}" alt="Фото">
-                            <div class="photo-meta">
-                                ${photo.note ? photo.note : ''} 
-                                ${this.ui.formatDate(photo.date, 'short')}
+                ${notes.slice().reverse().map(note => {
+                    const task = data.tasks.find(t => t.id === note.taskId);
+                    return `
+                        <div class="note-item" data-note-id="${note.id}">
+                            <div class="note-text">
+                                <div style="font-weight:500;">${note.text}</div>
+                                <div class="note-date">
+                                    ${this.ui.formatDate(note.createdAt, 'datetime')} 
+                                    ${task ? '→ ' + task.title : ''}
+                                </div>
                             </div>
-                            <button class="photo-delete" data-photo-id="${photo.id}">✕</button>
+                            <div class="note-actions">
+                                <button class="btn btn-sm btn-secondary edit-note-btn" data-note-id="${note.id}">✏️</button>
+                                <button class="btn btn-sm btn-danger delete-note-btn" data-note-id="${note.id}">🗑</button>
+                            </div>
                         </div>
-                    `).join('')}
-                </div>
+                    `;
+                }).join('')}
             `}
         `);
 
-        const addBtn = this.find('#addPhotoBtn');
+        const addBtn = this.find('#addNoteBtn');
         if (addBtn) {
             addBtn.addEventListener('click', () => {
-                this.ui.addPhoto();
+                ui.openNoteModal();
             });
         }
 
-        this.findAll('.photo-delete').forEach(btn => {
+        this.findAll('.edit-note-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.ui.deletePhoto(btn.dataset.photoId);
+                ui.openNoteModal(btn.dataset.noteId);
             });
         });
 
-        this.findAll('.photo-item').forEach(el => {
+        this.findAll('.delete-note-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ui.deleteNote(btn.dataset.noteId);
+            });
+        });
+
+        this.findAll('.note-item').forEach(el => {
             el.addEventListener('click', (e) => {
-                if (e.target.closest('.photo-delete')) return;
-                const photoId = el.dataset.photoId;
-                if (photoId) this.ui.openPhotoView(photoId);
+                if (e.target.closest('button')) return;
+                const noteId = el.dataset.noteId;
+                if (noteId) ui.openNoteView(noteId);
             });
         });
     }
 }
 
-export default GalleryPage;
+export default NotesPage;
