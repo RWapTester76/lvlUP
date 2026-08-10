@@ -2,6 +2,7 @@
 import BasePage from './BasePage.js';
 import data from '../core/Data.js';
 import eventBus from '../core/EventBus.js';
+import ui from '../ui/UI.js';
 
 class GoalsPage extends BasePage {
     constructor() {
@@ -36,7 +37,7 @@ class GoalsPage extends BasePage {
         const addBtn = this.find('#addGoalBtn');
         if (addBtn) {
             addBtn.addEventListener('click', () => {
-                this.ui.openGoalModal();
+                ui.openGoalModal();
             });
         }
 
@@ -46,7 +47,7 @@ class GoalsPage extends BasePage {
                 const id = el.dataset.goalId;
                 const goal = data.goals.find(g => g.id === id);
                 if (goal) {
-                    this.ui.toast(
+                    ui.toast(
                         `🎯 ${goal.title} — ${goal.achieved ? 'Достигнута' : 'В процессе'}`,
                         'info'
                     );
@@ -57,14 +58,14 @@ class GoalsPage extends BasePage {
         this.findAll('.edit-goal-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.ui.openGoalModal(btn.dataset.goalId);
+                ui.openGoalModal(btn.dataset.goalId);
             });
         });
 
         this.findAll('.delete-goal-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.ui.deleteGoal(btn.dataset.goalId);
+                ui.deleteGoal(btn.dataset.goalId);
             });
         });
     }
