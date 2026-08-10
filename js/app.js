@@ -1,9 +1,10 @@
-// js/app.js
+// js/app.js — ИСПРАВЛЕННЫЙ
 import eventBus from './core/EventBus.js';
 import data from './core/Data.js';
 import ui from './ui/UI.js';
 import theme from './ui/Theme.js';
 
+// ✅ ПРАВИЛЬНЫЕ ПУТИ (без лишних pages/)
 import HomePage from './pages/HomePage.js';
 import CalendarPage from './pages/CalendarPage.js';
 import JournalsPage from './pages/JournalsPage.js';
