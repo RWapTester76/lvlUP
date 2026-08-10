@@ -1,7 +1,7 @@
 // js/ui/UI.js
-import data from '../core/Data.js';
-import eventBus from '../core/EventBus.js';
-
+import ui from './ui/UI.js';        // ✅
+import theme from './ui/Theme.js';  // ✅
+import ui from '../ui/UI.js';       // ✅ (из pages/)
 class UIManager {
     constructor() {
         this.initModals();
