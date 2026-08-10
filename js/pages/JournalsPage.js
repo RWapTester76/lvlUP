@@ -1,324 +1,263 @@
-// js/pages/JournalsPage.js
-import BasePage from './BasePage.js';
-import data from '../core/Data.js';
-import eventBus from '../core/EventBus.js';
-import ui from '../ui/UI.js';
+// js/app.js
+import eventBus from './core/EventBus.js';
+import data from './core/Data.js';
+import ui from './ui/UI.js';
+import theme from './ui/Theme.js';
 
-class JournalsPage extends BasePage {
+import HomePage from './pages/HomePage.js';
+import CalendarPage from './pages/CalendarPage.js';
+import JournalsPage from './pages/JournalsPage.js';
+import GoalsPage from './pages/GoalsPage.js';
+import ProfilePage from './pages/ProfilePage.js';
+import NotesPage from './pages/NotesPage.js';
+import GalleryPage from './pages/GalleryPage.js';
+import SettingsPage from './pages/SettingsPage.js';
+
+class App {
     constructor() {
-        super();
-        this.currentJournal = null;
-        this.showAllTasks = false;
-        
-        this.subscribe('dataChanged', () => this.render());
-        this.subscribe('taskChanged', () => this.render());
+        this.currentPage = null;
+        this.currentPageName = 'home';
+        this.pages = {
+            home: HomePage,
+            calendar: CalendarPage,
+            journals: JournalsPage,
+            goals: GoalsPage,
+            profile: ProfilePage,
+            notes: NotesPage,
+            gallery: GalleryPage,
+            settings: SettingsPage
+        };
+
+        this.init();
     }
 
-    render() {
-        if (this.currentJournal) {
-            this.renderJournalTasks();
-        } else if (this.showAllTasks) {
-            this.renderAllTasks();
-        } else {
-            this.renderJournalsList();
-        }
+    init() {
+        this.subscribeToEvents();
+        this.initNavigation();
+        this.initFab();
+        this.initAvatar();
+        this.initHelp();
+        this.initSettings();
+
+        setInterval(() => {
+            data.autoMissTasks();
+        }, 60000);
+
+        this.navigateTo('home');
     }
 
-    navigateToJournal(journalName) {
-        this.currentJournal = journalName;
-        this.showAllTasks = false;
-        this.render();
-    }
-
-    showAllTasksList() {
-        this.showAllTasks = true;
-        this.currentJournal = null;
-        this.render();
-    }
-
-    goBack() {
-        this.currentJournal = null;
-        this.showAllTasks = false;
-        this.render();
-    }
-
-    renderJournalsList() {
-        this.clear();
-        this.setPageTitle('Журналы');
-
-        const journals = data.journals;
-
-        this.renderHTML(`
-            <div class="section-header">
-                <h2>Все журналы</h2>
-                <button class="btn btn-sm btn-secondary" id="showAllTasksBtn">📋 Все задачи</button>
-            </div>
-            <div class="journals-grid">
-                ${journals.map(j => {
-                    const tasks = data.tasks.filter(t => t.journal === j.name);
-                    const progress = Math.min((j.exp / 1000) * 100, 100);
-                    return `<div class="journal-card-mini" data-journal="${j.name}">
-                        <div class="journal-icon" style="font-size:40px;">${j.icon || '📌'}</div>
-                        <div class="journal-name">${j.name.charAt(0).toUpperCase() + j.name.slice(1)}</div>
-                        <div class="journal-exp">${Math.floor(j.exp)} XP</div>
-                        <div class="journal-progress"><div class="fill" style="width:${progress}%;"></div></div>
-                        <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">${tasks.length} задач</div>
-                    </div>`;
-                }).join('')}
-            </div>
-        `);
-
-        const showAllBtn = this.find('#showAllTasksBtn');
-        if (showAllBtn) {
-            showAllBtn.addEventListener('click', () => {
-                this.showAllTasksList();
-            });
-        }
-
-        this.findAll('.journal-card-mini').forEach(el => {
-            el.addEventListener('click', () => {
-                this.navigateToJournal(el.dataset.journal);
-            });
+    subscribeToEvents() {
+        eventBus.subscribe('navigate', (pageName) => {
+            this.navigateTo(pageName);
         });
-    }
 
-    renderJournalTasks() {
-        const journal = data.getJournalByName(this.currentJournal);
-        if (!journal) {
-            this.currentJournal = null;
-            this.render();
-            return;
-        }
-
-        this.clear();
-        this.setPageTitle(`📚 ${journal.name.charAt(0).toUpperCase() + journal.name.slice(1)}`);
-
-        const tasks = data.tasks.filter(t => t.journal === this.currentJournal);
-
-        this.renderHTML(`
-            <div class="section-header">
-                <h2>${journal.icon} ${journal.name.charAt(0).toUpperCase() + journal.name.slice(1)} — задачи</h2>
-                <div style="display:flex; gap:8px;">
-                    <button class="btn btn-sm btn-secondary" id="backToJournalsBtn">← Назад</button>
-                    <button class="btn btn-sm" id="addTaskBtn">➕ Добавить задачу</button>
-                </div>
-            </div>
-            ${tasks.length === 0 ? `
-                <div class="tasks-empty">
-                    <div class="empty-icon">📭</div>
-                    <p>В этом журнале пока нет задач</p>
-                </div>
-            ` : `
-                <div class="tasks-list">
-                    ${tasks.slice().sort((a, b) => 
-                        new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)
-                    ).map(task => this._renderTaskItem(task, journal)).join('')}
-                </div>
-            `}
-        `);
-
-        const backBtn = this.find('#backToJournalsBtn');
-        if (backBtn) {
-            backBtn.addEventListener('click', () => {
-                this.goBack();
-            });
-        }
-
-        const addBtn = this.find('#addTaskBtn');
-        if (addBtn) {
-            addBtn.addEventListener('click', () => {
-                ui.openTaskModal(null, this.currentJournal);
-            });
-        }
-
-        this._bindTaskEvents();
-    }
-
-    renderAllTasks() {
-        this.clear();
-        this.setPageTitle('📋 Все задачи');
-
-        const tasks = data.tasks;
-        let filterJournal = 'all';
-        let filterStatus = 'all';
-
-        if (tasks.length === 0) {
-            this.renderHTML(`
-                <div class="section-header">
-                    <h2>Все задачи</h2>
-                    <button class="btn btn-sm btn-secondary" id="backToJournalsBtn">← Назад</button>
-                </div>
-                <div class="tasks-empty">
-                    <div class="empty-icon">📭</div>
-                    <p>Задач пока нет</p>
-                </div>
-            `);
-            const backBtn = this.find('#backToJournalsBtn');
-            if (backBtn) {
-                backBtn.addEventListener('click', () => {
-                    this.goBack();
-                });
+        eventBus.subscribe('dataChanged', () => {
+            if (this.currentPage) {
+                this.currentPage.render();
             }
-            return;
-        }
+        });
 
-        this.renderHTML(`
-            <div class="section-header">
-                <h2>Все задачи</h2>
-                <button class="btn btn-sm btn-secondary" id="backToJournalsBtn">← Назад</button>
-            </div>
-            <div class="all-task-filters" id="journalFilters">
-                <span class="chip active" data-filter-journal="all">Все журналы</span>
-                ${data.journals.map(j => 
-                    `<span class="chip" data-filter-journal="${j.name}">${j.icon} ${j.name}</span>`
-                ).join('')}
-            </div>
-            <div class="all-task-filters" id="statusFilters">
-                <span class="chip active" data-filter-status="all">Все статусы</span>
-                <span class="chip" data-filter-status="pending">⏳ Ожидает</span>
-                <span class="chip" data-filter-status="done">✅ Выполнено</span>
-                <span class="chip" data-filter-status="missed">❌ Пропущено</span>
-            </div>
-            <div id="allTasksList">
-                ${tasks.slice().sort((a, b) => 
-                    new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)
-                ).map(task => {
-                    const today = new Date().toISOString().split('T')[0];
-                    const status = data.getTaskStatus(task, today);
-                    const journal = data.getJournalByName(task.journal);
-                    const icon = journal ? journal.icon : '📌';
-                    const statusLabels = { 
-                        done: '✅ Выполнено', 
-                        pending: '⏳ Ожидает', 
-                        missed: '❌ Пропущено' 
-                    };
-                    
-                    let actions = '';
-                    if (status === 'pending' || status === 'missed') {
-                        const btnClass = status === 'missed' ? 'btn-warning' : 'btn-success';
-                        const btnText = status === 'missed' ? 'Восстановить' : 'Выполнить';
-                        actions = `<div class="task-actions">
-                            <button class="btn btn-sm ${btnClass} complete-btn" 
-                                data-task-id="${task.id}" data-date="${today}">${btnText}</button>
-                        </div>`;
+        eventBus.subscribe('taskChanged', () => {
+            if (this.currentPage) {
+                this.currentPage.render();
+            }
+            this.updateBadges();
+        });
+
+        eventBus.subscribe('goalChanged', () => {
+            if (this.currentPage) {
+                this.currentPage.render();
+            }
+            this.updateBadges();
+        });
+
+        eventBus.subscribe('navigateToJournal', (journalName) => {
+            if (this.currentPage instanceof JournalsPage) {
+                this.currentPage.navigateToJournal(journalName);
+            } else {
+                this.navigateTo('journals');
+                setTimeout(() => {
+                    if (this.currentPage instanceof JournalsPage) {
+                        this.currentPage.navigateToJournal(journalName);
                     }
+                }, 100);
+            }
+        });
+    }
 
-                    return `
-                        <div class="all-task-item" data-task-id="${task.id}" 
-                             data-journal="${task.journal}" data-status="${status}">
-                            <div class="task-info-text">
-                                <div style="font-weight:500;">${icon} ${task.title}</div>
-                                <div class="task-meta-text">
-                                    ${task.journal} · ${task.time || '—'} · ${task.duration || 0} мин · 
-                                    Обновлено: ${this.ui.formatDate(task.updatedAt || task.createdAt, 'datetime')}
-                                </div>
-                            </div>
-                            <span class="task-status ${status}">${statusLabels[status] || status}</span>
-                            ${actions}
-                        </div>
-                    `;
-                }).join('')}
-            </div>
-        `);
+    initNavigation() {
+        document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const page = item.dataset.page;
+                this.navigateTo(page);
+            });
+        });
+    }
 
-        const backBtn = this.find('#backToJournalsBtn');
-        if (backBtn) {
-            backBtn.addEventListener('click', () => {
-                this.goBack();
+    initFab() {
+        const fab = document.getElementById('fabAdd');
+        if (fab) {
+            fab.addEventListener('click', () => {
+                ui.openTaskModal();
+            });
+        }
+    }
+
+    initAvatar() {
+        const avatarPreview = document.getElementById('avatarPreview');
+        const avatarInput = document.getElementById('avatarInput');
+
+        if (avatarPreview) {
+            avatarPreview.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'INPUT') avatarInput.click();
             });
         }
 
-        this.findAll('#journalFilters .chip').forEach(chip => {
-            chip.addEventListener('click', function() {
-                this.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-                this.classList.add('active');
-                filterJournal = this.dataset.filterJournal;
-                applyFilters();
-            });
-        });
+        if (avatarInput) {
+            avatarInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
 
-        this.findAll('#statusFilters .chip').forEach(chip => {
-            chip.addEventListener('click', function() {
-                this.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-                this.classList.add('active');
-                filterStatus = this.dataset.filterStatus;
-                applyFilters();
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    data.profile.avatar = ev.target.result;
+                    data.save();
+                    ui.updateHeaderAvatar();
+                    if (this.currentPage) {
+                        this.currentPage.render();
+                    }
+                    ui.toast('✅ Аватар обновлён', 'success');
+                };
+                reader.readAsDataURL(file);
             });
-        });
-
-        const applyFilters = () => {
-            this.findAll('.all-task-item').forEach(item => {
-                const journal = item.dataset.journal;
-                const status = item.dataset.status;
-                let show = true;
-                if (filterJournal !== 'all' && journal !== filterJournal) show = false;
-                if (filterStatus !== 'all' && status !== filterStatus) show = false;
-                item.style.display = show ? 'flex' : 'none';
-            });
-        };
-
-        this._bindTaskEvents();
+        }
     }
 
-    _renderTaskItem(task, journal) {
-        const today = new Date().toISOString().split('T')[0];
-        const status = data.getTaskStatus(task, today);
-        const icon = journal.icon || '📌';
-        const statusLabels = { 
-            done: '✅ Выполнено', 
-            pending: '⏳ Ожидает', 
-            missed: '❌ Пропущено' 
-        };
-
-        let actions = '';
-        if (status === 'pending' || status === 'missed') {
-            const btnClass = status === 'missed' ? 'btn-warning' : 'btn-success';
-            const btnText = status === 'missed' ? 'Восстановить' : 'Выполнить';
-            actions = `<div class="task-actions">
-                <button class="btn btn-sm ${btnClass} complete-btn" 
-                    data-task-id="${task.id}" data-date="${today}">${btnText}</button>
-            </div>`;
+    initHelp() {
+        const helpBtn = document.getElementById('helpBtn');
+        if (helpBtn) {
+            helpBtn.addEventListener('click', () => {
+                ui.openModal('help');
+            });
         }
 
-        return `<div class="task-item" data-task-id="${task.id}">
-            <div class="task-icon">${icon}</div>
-            <div class="task-info">
-                <div class="task-title">${task.title}</div>
-                <div class="task-meta">
-                    <span>${task.time || '—'}</span>
-                    <span>${task.duration || 0} мин</span>
-                    <span>${task.journal}</span>
-                </div>
-            </div>
-            <span class="task-status ${status}">${statusLabels[status] || status}</span>
-            ${actions}
-        </div>`;
-    }
+        const helpModalClose = document.getElementById('helpModalClose');
+        if (helpModalClose) {
+            helpModalClose.addEventListener('click', () => {
+                ui.closeModal('help');
+            });
+        }
 
-    _bindTaskEvents() {
-        this.findAll('.complete-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const taskId = btn.dataset.taskId;
-                const dateStr = btn.dataset.date;
-                const earned = data.completeTaskInstance(taskId, dateStr);
-                if (earned) {
-                    ui.toast(`✅ Задача выполнена! +${earned.toFixed(2)} XP`, 'success');
-                    this.render();
-                } else {
-                    ui.toast('⚠️ Не удалось выполнить задачу', 'error');
+        const helpCloseBtn = document.getElementById('helpCloseBtn');
+        if (helpCloseBtn) {
+            helpCloseBtn.addEventListener('click', () => {
+                ui.closeModal('help');
+            });
+        }
+
+        const helpModal = document.getElementById('helpModal');
+        if (helpModal) {
+            helpModal.addEventListener('click', (e) => {
+                if (e.target === helpModal) {
+                    ui.closeModal('help');
                 }
             });
-        });
+        }
+    }
 
-        this.findAll('.task-item, .all-task-item').forEach(el => {
-            el.addEventListener('click', (e) => {
-                if (e.target.closest('.complete-btn')) return;
-                const taskId = el.dataset.taskId;
-                if (taskId) ui.openTaskDetail(taskId);
+    initSettings() {
+        const darkMode = document.getElementById('settingsDarkMode');
+        if (darkMode) {
+            darkMode.addEventListener('change', function() {
+                const isDark = theme.toggleDarkMode();
+                const label = document.getElementById('darkModeLabel');
+                if (label) label.textContent = isDark ? 'Вкл' : 'Выкл';
+            });
+        }
+
+        document.querySelectorAll('#settingsModal [data-theme]').forEach(chip => {
+            chip.addEventListener('click', function() {
+                const themeName = this.dataset.theme;
+                theme.setTheme(themeName);
+                ui.toast('🎨 Тема: ' + themeName, 'info', 1500);
             });
         });
+
+        const exportBtn = document.getElementById('exportDataBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                ui.exportData();
+            });
+        }
+
+        const importInput = document.getElementById('importDataInput');
+        const importBtn = document.getElementById('importDataBtn');
+        if (importBtn && importInput) {
+            importBtn.addEventListener('click', () => {
+                importInput.click();
+            });
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    ui.importData(file);
+                }
+                importInput.value = '';
+            });
+        }
+
+        const resetBtn = document.getElementById('resetDataBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                ui.resetData();
+            });
+        }
+
+        const settingsClose = document.getElementById('settingsModalClose');
+        if (settingsClose) {
+            settingsClose.addEventListener('click', () => {
+                ui.closeModal('settings');
+            });
+        }
+
+        const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+        if (settingsCloseBtn) {
+            settingsCloseBtn.addEventListener('click', () => {
+                ui.closeModal('settings');
+            });
+        }
+    }
+
+    navigateTo(pageName) {
+        if (this.currentPage) {
+            this.currentPage.destroy();
+            this.currentPage = null;
+        }
+
+        this.currentPageName = pageName;
+
+        document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.page === pageName);
+        });
+
+        const PageClass = this.pages[pageName];
+        if (PageClass) {
+            this.currentPage = new PageClass();
+            this.currentPage.render();
+        }
+
+        this.updateBadges();
+    }
+
+    updateBadges() {
+        const badge = document.getElementById('goalsBadge');
+        if (badge) {
+            const count = data.goals.filter(g => !g.achieved).length;
+            badge.textContent = count;
+            badge.className = 'badge' + (count > 0 ? ' show' : '');
+        }
     }
 }
 
-export default JournalsPage;
+document.addEventListener('DOMContentLoaded', () => {
+    window.app = new App();
+});
