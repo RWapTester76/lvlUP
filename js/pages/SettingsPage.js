@@ -2,6 +2,7 @@
 import BasePage from './BasePage.js';
 import theme from '../ui/Theme.js';
 import eventBus from '../core/EventBus.js';
+import ui from '../ui/UI.js';
 
 class SettingsPage extends BasePage {
     constructor() {
@@ -102,14 +103,14 @@ class SettingsPage extends BasePage {
             chip.addEventListener('click', () => {
                 const themeName = chip.dataset.theme;
                 theme.setTheme(themeName);
-                this.ui.toast('🎨 Тема: ' + themeLabels[themeName], 'info', 1500);
+                ui.toast('🎨 Тема: ' + themeLabels[themeName], 'info', 1500);
             });
         });
 
         const exportBtn = this.find('#exportDataBtn');
         if (exportBtn) {
             exportBtn.addEventListener('click', () => {
-                this.ui.exportData();
+                ui.exportData();
             });
         }
 
@@ -122,7 +123,7 @@ class SettingsPage extends BasePage {
             importInput.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (file) {
-                    this.ui.importData(file);
+                    ui.importData(file);
                 }
                 importInput.value = '';
             });
@@ -131,7 +132,7 @@ class SettingsPage extends BasePage {
         const resetBtn = this.find('#resetDataBtn');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
-                this.ui.resetData();
+                ui.resetData();
             });
         }
 
