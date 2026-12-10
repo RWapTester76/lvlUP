@@ -1,0 +1,43 @@
+[
+  {
+    "id": "SRC-ACSM-2026",
+    "title": "Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews",
+    "organization": "American College of Sports Medicine / Medicine & Science in Sports & Exercise",
+    "year": 2026,
+    "doi": "10.1249/MSS.0000000000003897",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/41843416/",
+    "scope": "Силовые тренировки у здоровых взрослых; обзор 137 систематических обзоров, более 30 000 участников; не переносить автоматически на реабилитационные популяции."
+  },
+  {
+    "id": "SRC-NHS-FLEX",
+    "title": "Flexibility exercises",
+    "organization": "NHS",
+    "year": 2023,
+    "url": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/",
+    "scope": "Общие примеры упражнений на гибкость и постепенное увеличение нагрузки."
+  },
+  {
+    "id": "SRC-NHS-STRENGTH",
+    "title": "Strength exercises",
+    "organization": "NHS",
+    "year": 2024,
+    "url": "https://www.nhs.uk/live-well/exercise/strength-exercises/",
+    "scope": "Общие примеры силовых упражнений для дома; не заменяет индивидуальную оценку."
+  },
+  {
+    "id": "SRC-NHS-GUIDE",
+    "title": "How to improve your strength and flexibility",
+    "organization": "NHS",
+    "year": 2022,
+    "url": "https://www.nhs.uk/live-well/exercise/how-to-improve-strength-flexibility/",
+    "scope": "Общие рекомендации по укрепляющей активности и постепенному наращиванию нагрузки."
+  },
+  {
+    "id": "SRC-NHS-SAFETY",
+    "title": "Strength and Flex exercise plan: How-to videos",
+    "organization": "NHS",
+    "year": 2025,
+    "url": "https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/",
+    "scope": "Оговорки по безопасности; общие упражнения предназначены не для лечения конкретной причины боли или состояния."
+  }
+]

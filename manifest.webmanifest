@@ -1,0 +1,15 @@
+{
+  "name": "HUMAN OS",
+  "short_name": "HUMAN OS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101419",
+  "theme_color": "#101419",
+  "icons": [
+    {
+      "src": "./assets/images/axel-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
